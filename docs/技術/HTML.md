@@ -62,3 +62,65 @@ document.getElementById("result");  // <p id="result">
 ```bash
 npx wrangler pages dev public
 ```
+
+# 12/3
+## お気に入りの HTML / HTML for favorites
+
+お気に入りボタン、見出し、リストを追加した。見出しはリストの上に置く。
+I added a favorite button, a heading, and a list. The heading goes above the list.
+
+```html
+<button id="favorite">お気に入りに追加</button>
+<h2>お気に入り</h2>
+<ul id="favorites"></ul>
+```
+
+`<ul>` の中身は JavaScript が `<li>` を作って入れるので、HTML には何も書かない。最初に「お気に入り」という文字を `<ul>` の中に書いてしまったが、それはリストの項目ではない。
+JavaScript creates the `<li>` elements, so the `<ul>` stays empty in the HTML. At first I wrote the word "お気に入り" inside the `<ul>`, but that text is not a list item.
+
+`<h2>` は `<h1>` より小さい見出し。
+`<h2>` is a smaller heading than `<h1>`.
+
+## カンマでセレクタをまとめる / Grouping selectors with commas
+
+お気に入りのリストを、レシピの候補と同じカード型のデザインにした。同じ CSS を2回書かずに、カンマで2つのセレクタをまとめた。こうしておけば、あとで色を変えるときも1か所を直せばいい。
+I gave the favorites list the same card design as the recipe list. Instead of writing the same CSS twice, I grouped the two selectors with a comma, so a later color change only needs one edit.
+
+```css
+#recipes li,
+#favorites li {
+  background: white;
+  border-radius: 8px;
+  padding: 12px;
+  margin-bottom: 8px;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+  cursor: pointer;
+}
+
+#list button,
+#favorites button {
+  background: #e0e0e0;
+  color: #555;
+  padding: 2px 8px;
+  font-size: 12px;
+  margin-left: 8px;
+}
+
+h1,
+h2 {
+  color: #ff7043;
+}
+```
+
+## スペースとカンマの違い / Space vs comma
+
+スペースは「〜の中の」、カンマは「〜と」という意味。`#recipes li` は recipes の中の li、`#recipes, #favorites` は recipes と favorites の両方。
+A space means "inside of" and a comma means "and". `#recipes li` is the li inside recipes, and `#recipes, #favorites` selects both recipes and favorites.
+
+カンマで区切ったセレクタは、それぞれ別のものとして読まれる。`#recipes, #favorites li` と書いたら、`li` は後ろの `#favorites` にしかつかず、前の `#recipes` は `<ul>` 全体になった。その結果、レシピ一覧が1枚の大きなカードになってしまった。カンマの両側は省略せずに書く。
+Each selector between commas is read on its own. When I wrote `#recipes, #favorites li`, the `li` only applied to `#favorites`, and `#recipes` meant the whole `<ul>`. The recipe list turned into one big card. I write both sides of the comma in full.
+
+```css
+#recipes, #favorites li { }      /* recipes の ul 全体と favorites の li / the whole recipes ul and the favorites li */
+#recipes li, #favorites li { }   /* 両方の li / the li in both */
+```

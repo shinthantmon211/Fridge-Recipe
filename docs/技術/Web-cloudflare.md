@@ -132,3 +132,53 @@ URL は2種類ある。`https://2d1a866f.fridge-recipe-dgb.pages.dev` はその�
 `No compatibility_date` の警告はエラーではなく、推奨の案内だった。 The `No compatibility_date` warning was a recommendation, not an error.
 
 スマホで食材リストが空だったのは、localStorage が端末ごとに別だからで、想定どおりの動きだった。 The ingredient list was empty on my phone because localStorage is separate on each device, which is the expected behavior.
+
+# 12/3
+## 何が問題だったか / What went wrong
+
+スマホで試したとき、冷蔵庫にない卵や鶏ガラスープの素を使う手順が返ってきた。手順を聞く API（`/api/steps`）には料理名しか送っていなかったので、Gemini は登録した食材を知らず、一般的な作り方を答えていた。
+When I tested on my phone, the steps used eggs and chicken stock powder that I did not have. The steps API (`/api/steps`) only received the dish name, so Gemini did not know my ingredients and answered with a standard recipe.
+
+AI には、答えを出すのに必要な情報をすべて渡す必要がある。渡していない情報は、AI が一般的な内容で補ってしまう。
+The AI needs every piece of information the answer depends on. Whatever I leave out, it fills in with something generic.
+
+## 食材リストも送る / Sending the ingredient list too
+
+ブラウザから手順を聞くときに、料理名と一緒に食材リストも送るようにした。
+When the browser asks for the steps, it now sends the ingredient list along with the dish name.
+
+```javascript
+body: JSON.stringify({ dish, things: memo }),
+```
+
+サーバー側では、受け取った食材リストを文字列にして Gemini への質問に入れた。関数に引数を追加したので、呼び出す側でも値を渡すように直した。
+On the server, I turned the ingredient list into a string and put it in the prompt. Because I added a parameter to the function, I also had to pass the value where it is called.
+
+```javascript
+const foods = body.things.join(", ");
+res = await callGemini(env, dish, foods);
+```
+
+## 「だけ」で条件をしぼる / Narrowing the request with "only"
+
+手順と料理名の両方のプロンプトに、「登録した食材と基本調味料だけ」という条件を入れた。「〜と〜だけ」と書くと、食材と調味料の両方にしぼりがかかる。
+I added "only the listed ingredients and basic seasonings" to both prompts, the one for steps and the one for dish names. Writing "A and B only" limits both the ingredients and the seasonings.
+
+```javascript
+// steps.js
+text: `${dish}の作り方を、${foods}と基本調味料だけ使って、1行に1つずつ、番号なしで、手順だけで簡単にお願いします。`,
+
+// recipe.js
+text: `${foods}と基本調味料だけで作れる料理名を3つ、1行に1つずつ、料理名だけで答えてください`,
+```
+
+料理名のほうも直したのは、手順だけ直しても、もともと卵を使う料理（チャーハンなど）が候補に出てしまうからだ。
+I also fixed the dish-name prompt, because fixing only the steps would still let dishes that normally need eggs, like fried rice, appear as candidates.
+
+AI の答えなので必ず条件を守るとは限らない。何回か試して確認した。
+Because these are AI answers, the condition is not always followed, so I tested several times.
+
+## AI の答えは毎回変わる / AI answers change every time
+
+同じ質問をしても、Gemini の答えは毎回少しずつ違う。気に入ったレシピをあとで同じ内容で見られるように、お気に入りには料理名だけでなく手順も保存した。保存した手順を表示するときは API を使わないので、待ち時間もない。
+Gemini gives a slightly different answer each time, even to the same question. To see a favorite recipe again exactly as it was, I saved its steps along with the dish name. Showing saved steps does not call the API, so there is no wait.

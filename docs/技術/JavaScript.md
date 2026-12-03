@@ -188,4 +188,131 @@ for (const x of memo) {
   showItem(x);
 }
 ```
+# 12/3
+## 引数と渡す値 / Parameters and the values passed in
 
+関数に引数を追加したときは、呼び出す側でも値を渡す必要がある。渡し忘れるとその引数は `undefined` になり、エラーは出ない。
+When I add a parameter to a function, the caller has to pass a value for it too. If I forget, the parameter becomes `undefined`, and no error appears.
+
+```javascript
+async function showSteps(dish, things) { ... }
+showSteps(r.name);   // things は undefined / things is undefined
+```
+
+`JSON.stringify` は `undefined` のキーを消してしまうので、食材リストが送られていないことに気づきにくかった。
+`JSON.stringify` drops keys whose value is `undefined`, so it was hard to notice that the ingredient list was not being sent.
+
+関数の外で作った変数は関数の中からも使えるので、今回は引数を増やさずに `memo` をそのまま送った。
+A variable created outside a function can be used inside it, so I sent `memo` directly instead of adding a parameter.
+
+```javascript
+body: JSON.stringify({ dish, things: memo }),
+```
+
+逆に、値は渡されているのに受け取る引数がないとエラーになる。クリックの `e` を書き忘れたときは `ReferenceError` が出た。
+The opposite case does throw. When I forgot to write the `e` parameter for a click, I got a `ReferenceError`.
+
+```javascript
+del.onclick = function (e) {
+  e.stopPropagation();
+};
+```
+
+## 今表示しているレシピを覚える / Remembering the recipe on screen
+
+お気に入りボタンを押したとき、どのレシピを保存するか分かるように、関数の外に `current` という変数を作った。手順を表示するたびに中身が変わるので `let` を使った。
+So the favorite button knows which recipe to save, I created a `current` variable outside the functions. Its value changes each time steps are shown, so I used `let`.
+
+```javascript
+let current = null;
+current = { name: dish, steps: data.steps };   // 手順の取得に成功したとき / after the steps load
+current = null;                                // もう一度検索したとき / when searching again
+```
+
+`if (!current)` は `current` が `null` のときに `true` になるので、`current === null` と同じ意味で短く書ける。
+`if (!current)` is `true` when `current` is `null`, so it is a shorter way to write `current === null`.
+
+`current` は JS の変数で、HTML の id ではない。`getElementById("current")` と書いたら `null` になり、検索結果が表示されなくなった。
+`current` is a JS variable, not an HTML id. When I wrote `getElementById("current")`, it returned `null` and the search results stopped showing.
+
+## お気に入りの保存 / Saving favorites
+
+AI は同じ質問でも毎回答えが変わるので、料理名だけでなく手順も一緒に保存した。保存したものを表示するときは Gemini に聞き直さないので、すぐに表示される。
+The AI gives a different answer each time, so I saved the steps together with the dish name. Showing a saved recipe does not call Gemini again, so it appears right away.
+
+```javascript
+const favorites = JSON.parse(localStorage.getItem("favorites")) || [];
+
+document.getElementById("favorite").onclick = function () {
+  if (!current) {
+    document.getElementById("result").textContent = "先にレシピを選んでください。";
+    return;
+  }
+  favorites.push(current);
+  localStorage.setItem("favorites", JSON.stringify(favorites));
+  showFavorites(current);
+};
+```
+
+保存の処理を `onclick` の外に書いたら、ページを開くたびに `null` が保存されてしまった。ボタンを押したときに実行したい処理は `onclick` の中に書く。
+When I put the saving code outside `onclick`, a `null` was saved every time the page opened. Code that should run on a click belongs inside `onclick`.
+
+`onclick` が2つあるときは、どのボタンの処理なのかを id で確かめる。お気に入りボタンに書くべき処理を、削除ボタンの中に書いてしまったことがあった。
+When there are two `onclick` handlers, I check the button id to see which one I am editing. I once put code meant for the favorite button inside the delete button.
+
+## 同じレシピの二重登録を防ぐ / Preventing duplicate favorites
+
+`filter` で同じ名前のものを探し、結果の `length` が0より大きければ、すでに登録されていると判断した。
+I used `filter` to look for an item with the same name. If the result's `length` is greater than 0, the recipe is already saved.
+
+```javascript
+const same = favorites.filter((f) => f.name === current.name);
+if (same.length > 0) {
+  document.getElementById("result").textContent = "すでにお気に入りに登録されています。";
+  return;
+}
+```
+
+## 手順を表示する関数を分ける / Splitting out the step display
+
+手順を `<ol>` に表示する部分を `renderSteps()` に分けた。検索結果から手順を出すときも、お気に入りから出すときも、同じ関数を使える。
+I moved the part that shows steps in the `<ol>` into `renderSteps()`. Both the search results and the favorites list use the same function.
+
+```javascript
+function renderSteps(steps) {
+  document.getElementById("steps").textContent = "";
+  for (const s of steps) {
+    const li = document.createElement("li");
+    li.textContent = s;
+    document.getElementById("steps").appendChild(li);
+  }
+}
+```
+
+この関数はデータを取りに行かないので `async` も `await` もいらない。最初に `fetch` の部分まで移してしまい、`async` ではない関数の中の `await` でファイル全体が動かなくなった。
+This function does not fetch anything, so it needs neither `async` nor `await`. At first I moved the `fetch` part into it too, and an `await` inside a non-async function broke the whole file.
+
+## イベントのバブリング / Event bubbling
+
+`<li>` の中にある削除ボタンを押すと、外側の `<li>` のクリックも反応する。お気に入りを削除したのに、その手順が表示されてしまった。`e.stopPropagation()` で外に伝わらないようにした。
+Clicking the delete button inside an `<li>` also triggers the outer `<li>` click. Deleting a favorite showed its steps. I used `e.stopPropagation()` to stop the click from spreading outward.
+
+```javascript
+del.onclick = function (e) {
+  e.stopPropagation();
+  li.remove();
+};
+```
+
+## `=` の左側 / The left side of `=`
+
+`=` の左には値を入れる場所を書く。要素そのものには文字を入れられないので、`.textContent` が必要。
+The left side of `=` must be a place that can hold a value. I cannot assign text to an element itself, so `.textContent` is required.
+
+```javascript
+document.getElementById("result").textContent = "...";   // 正しい / correct
+document.getElementById("result") = "...";               // SyntaxError
+```
+
+存在しないプロパティ（`context` など）に代入してもエラーは出ず、画面には何も表示されない。
+Assigning to a property that does not exist, such as `context`, gives no error and shows nothing on screen.
