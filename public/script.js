@@ -23,7 +23,6 @@ function add() {
   if (item === "") {
     return;
   }
-
   memo.push(item);
   localStorage.setItem("memo", JSON.stringify(memo));
 
@@ -70,6 +69,7 @@ async function ask() {
   document.getElementById("result").textContent = "";
   document.getElementById("recipes").textContent = "";
   document.getElementById("steps").textContent = "";
+  current = null;
   for (const r of data.recipes) {
     const li = document.createElement("li");
     li.textContent = r.name;
