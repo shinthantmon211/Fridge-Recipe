@@ -71,7 +71,7 @@ async function showSteps(dish) {
   const res = await fetch("/api/steps", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ dish }),
+    body: JSON.stringify({ dish,things: memo }),
   });
 
   const data = await res.json();

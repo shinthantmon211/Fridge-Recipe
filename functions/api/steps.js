@@ -5,10 +5,11 @@ export async function onRequestPost({ env, request }) {
   console.log(body.dish);
 
   const dish = body.dish;
+  const foods = body.things.join(", ");
 
   let res;
   for (let attempt = 1; attempt <= 3; attempt++) {
-    res = await callGemini(env, dish);
+    res = await callGemini(env, dish, foods);
     if (res.status !== 503) break;
     await new Promise((r) => setTimeout(r, 1000 * attempt));
   }
@@ -32,7 +33,7 @@ export async function onRequestPost({ env, request }) {
   });
 }
 
-function callGemini(env, dish) {
+function callGemini(env, dish, foods) {
   return fetch(
     `https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent`,
     {
@@ -46,7 +47,7 @@ function callGemini(env, dish) {
           {
             parts: [
               {
-                text: `${dish}の作り方を1行に1つずつ簡単に手順だけ、番号なしでお願いします。`,
+                text: `${dish}の作り方を、${foods}と基本調味料だけで作れる、1行に1つずつ、番号なしで、手順だけで簡単にお願いします。`,
               },
             ],
           },
