@@ -1,4 +1,15 @@
 const memo = JSON.parse(localStorage.getItem("memo")) || [];
+let current = null;
+const favorites = JSON.parse(localStorage.getItem("favorites")) || [];
+
+document.getElementById("favorite").onclick = function () {
+  if (!current) {
+    return;
+  }
+  favorites.push(current);
+  localStorage.setItem("favorites", JSON.stringify(favorites));
+  showFavorites(current);
+};
 function add() {
   const item = document.getElementById("item").value;
 
@@ -24,6 +35,9 @@ document.getElementById("item").onkeydown = function (e) {
 
 for (const x of memo) {
   showItem(x);
+}
+for (const f of favorites) {
+  showFavorites(f);
 }
 async function ask() {
   if (memo.length === 0) {
@@ -71,7 +85,7 @@ async function showSteps(dish) {
   const res = await fetch("/api/steps", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ dish,things: memo }),
+    body: JSON.stringify({ dish, things: memo }),
   });
 
   const data = await res.json();
@@ -80,6 +94,7 @@ async function showSteps(dish) {
       "手順を取得できませんでした:" + data.error;
     return;
   }
+  current = { name: dish, steps: data.steps };
 
   document.getElementById("steps").textContent = "";
   for (const s of data.steps) {
@@ -106,4 +121,22 @@ function showItem(item) {
   li.appendChild(del);
 
   document.getElementById("list").appendChild(li);
+}
+
+function showFavorites(fav) {
+  const li = document.createElement("li");
+  li.textContent = fav.name;
+
+  const del = document.createElement("button");
+  del.textContent = "削除";
+  del.onclick = function () {
+    li.remove();
+    const i = favorites.indexOf(fav);
+
+    favorites.splice(i, 1);
+    localStorage.setItem("favorites", JSON.stringify(favorites));
+  };
+  li.appendChild(del);
+
+  document.getElementById("favorites").appendChild(li);
 }
