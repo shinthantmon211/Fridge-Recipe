@@ -1,8 +1,10 @@
-#recipes {
+#recipes,
+#favorites {
   list-style: none;
   padding-left: 0;
 }
-#recipes li {
+#recipes li,
+#favorites li {
   background: white;
   border-radius: 8px;
   padding: 12px;
@@ -11,7 +13,8 @@
   cursor: pointer;
 }
 
-#recipes li:hover {
+#recipes li:hover,
+#favorites li:hover {
   background: #fff3e0;
 }
 
@@ -27,7 +30,8 @@ body {
   padding: 24px;
   background: #fff8f3;
 }
-h1 {
+h1,
+h2 {
   color: #ff7043;
 }
 button {
@@ -51,7 +55,8 @@ input {
 #list li {
   margin: 6px 0;
 }
-#list button {
+#list button,
+#favorites button {
   background: #e0e0e0;
   color: #555;
   padding: 2px 8px;

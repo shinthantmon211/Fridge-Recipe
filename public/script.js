@@ -4,6 +4,7 @@ const favorites = JSON.parse(localStorage.getItem("favorites")) || [];
 
 document.getElementById("favorite").onclick = function () {
   if (!current) {
+    document.getElementById("result").textContent= "先にレシピを選んでください。";
     return;
   }
   favorites.push(current);
@@ -95,13 +96,7 @@ async function showSteps(dish) {
     return;
   }
   current = { name: dish, steps: data.steps };
-
-  document.getElementById("steps").textContent = "";
-  for (const s of data.steps) {
-    const li = document.createElement("li");
-    li.textContent = s;
-    document.getElementById("steps").appendChild(li);
-  }
+  renderSteps(data.steps);
   document.getElementById("result").textContent = "";
 }
 
@@ -123,15 +118,29 @@ function showItem(item) {
   document.getElementById("list").appendChild(li);
 }
 
+function renderSteps(steps) {
+  document.getElementById("steps").textContent = "";
+  for (const s of steps) {
+    const li = document.createElement("li");
+    li.textContent = s;
+    document.getElementById("steps").appendChild(li);
+  }
+}
+
 function showFavorites(fav) {
   const li = document.createElement("li");
   li.textContent = fav.name;
+  li.onclick = function () {
+    renderSteps(fav.steps);
+  };
 
   const del = document.createElement("button");
   del.textContent = "削除";
-  del.onclick = function () {
+  del.onclick = function (e) {
+    e.stopPropagation();
     li.remove();
     const i = favorites.indexOf(fav);
+    document.getElementById("steps").textContent = "";
 
     favorites.splice(i, 1);
     localStorage.setItem("favorites", JSON.stringify(favorites));
