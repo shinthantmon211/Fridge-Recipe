@@ -7,6 +7,12 @@ document.getElementById("favorite").onclick = function () {
     document.getElementById("result").textContent= "先にレシピを選んでください。";
     return;
   }
+  const same = favorites.filter((f)=> f.name === current.name);
+  if (same.length > 0) {
+    document.getElementById("result").textContent= "すでにお気に入りに登録されています。";
+    return;
+  }
+  document.getElementById("result").textContent= "";
   favorites.push(current);
   localStorage.setItem("favorites", JSON.stringify(favorites));
   showFavorites(current);
